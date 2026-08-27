@@ -1,0 +1,18 @@
+{
+  "name": "drive-telegram-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot admin panel for managing Google Drive access and files/folders",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "googleapis": "^140.0.1",
+    "node-telegram-bot-api": "^0.66.0",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
