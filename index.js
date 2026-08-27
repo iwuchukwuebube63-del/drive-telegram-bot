@@ -1,4 +1,5 @@
 require('dotenv').config();
+const express = require('express');
 const TelegramBot = require('node-telegram-bot-api');
 const drive = require('./drive');
 
@@ -7,6 +8,10 @@ const SEED_ADMIN_IDS = (process.env.ADMIN_TELEGRAM_IDS || '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
+const PORT = process.env.PORT || 3000;
+// Render sets this automatically for Web Services. Falls back to a manual
+// WEBHOOK_URL env var if you're hosting elsewhere.
+const EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL || process.env.WEBHOOK_URL;
 
 if (!BOT_TOKEN) {
   console.error('Missing TELEGRAM_BOT_TOKEN env var. Exiting.');
@@ -16,8 +21,27 @@ if (SEED_ADMIN_IDS.length === 0) {
   console.error('Missing ADMIN_TELEGRAM_IDS env var (comma-separated Telegram user IDs). Exiting.');
   process.exit(1);
 }
+if (!EXTERNAL_URL) {
+  console.error('Missing RENDER_EXTERNAL_URL / WEBHOOK_URL env var — needed to register the Telegram webhook. Exiting.');
+  process.exit(1);
+}
 
-const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+// No polling — this bot runs as a Web Service and receives updates via webhook.
+const bot = new TelegramBot(BOT_TOKEN, { polling: false });
+const app = express();
+app.use(express.json());
+
+const WEBHOOK_PATH = `/webhook/${BOT_TOKEN}`;
+
+app.post(WEBHOOK_PATH, (req, res) => {
+  bot.processUpdate(req.body);
+  res.sendStatus(200);
+});
+
+// Render's health check hits GET /.
+app.get('/', (req, res) => {
+  res.send('Drive admin bot is running.');
+});
 
 // Admin IDs are seeded from the env var, then merged with a persisted list
 // stored as a JSON file in Drive so admins added via the bot survive restarts
@@ -554,8 +578,14 @@ bot.onText(/^\/listadmins$/, (msg) => {
   bot.sendMessage(chatId, `📋 Current admins:\n\n${Array.from(adminIds).join('\n')}`);
 });
 
-bot.on('polling_error', (err) => console.error('Polling error:', err.message));
-
-initAdmins().then(() => {
-  console.log('Drive admin bot is running.');
+initAdmins().then(async () => {
+  try {
+    await bot.setWebHook(`${EXTERNAL_URL}${WEBHOOK_PATH}`);
+    console.log(`Webhook registered at ${EXTERNAL_URL}${WEBHOOK_PATH}`);
+  } catch (err) {
+    console.error('Failed to set webhook:', err.message);
+  }
+  app.listen(PORT, () => {
+    console.log(`Drive admin bot is running on port ${PORT}.`);
+  });
 });

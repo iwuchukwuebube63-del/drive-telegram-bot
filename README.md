@@ -93,18 +93,33 @@ cp .env.example .env
 npm start
 ```
 
-## Deploying on Render
+## Deploying on Render (Free Web Service)
+
+This bot runs in **webhook mode** (not polling), so it works on Render's
+free **Web Service** tier — free Background Workers don't exist on Render,
+only free Web Services, and those require an HTTP server listening on a
+port, which is what the webhook setup provides.
 
 1. Push this repo to GitHub
-2. Render dashboard → **New → Background Worker** (not Web Service — this bot
-   uses polling, not an HTTP server, so a background worker is the right fit
-   and avoids Render's "no open port" web-service health check issues)
+2. Render dashboard → **New → Web Service**
 3. Connect your GitHub repo
-4. Build command: `npm install`
-5. Start command: `npm start`
-6. Add all five environment variables from the table above under
-   **Environment**
-7. Deploy — check the logs for `Drive admin bot is running.`
+4. **Build command**: `npm install`
+5. **Start command**: `npm start`
+6. Add the 5 environment variables from the table above under **Environment**
+   — do **not** set `RENDER_EXTERNAL_URL` yourself, Render sets it
+   automatically once the service has a live URL
+7. Deploy — check the logs for:
+   ```
+   Admins loaded: <your id>
+   Webhook registered at https://your-service.onrender.com/webhook/<token>
+   Drive admin bot is running on port ...
+   ```
+8. Open Telegram and send `/start` to your bot
+
+**Free tier note**: Render's free Web Services spin down after ~15 minutes
+of no incoming traffic, and take a few seconds to wake back up on the next
+request — so your first message to the bot after it's been idle may take a
+moment to respond, then it'll be snappy again.
 
 ## Notes on matching files/folders by name
 
